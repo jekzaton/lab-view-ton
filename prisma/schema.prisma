@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  user
+}
+
+enum ActiveFlag {
+  Y
+  N
+}
+
+enum SyncStatus {
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  code         String?    @unique @db.VarChar(50)
+  username     String?    @unique @db.VarChar(50)
+  passwordHash String?    @map("password_hash") @db.VarChar(255)
+  pname        String     @default("") @db.VarChar(50)
+  fname        String     @default("") @db.VarChar(100)
+  lname        String     @default("") @db.VarChar(100)
+  licenseno    String     @default("") @db.VarChar(50)
+  active       ActiveFlag @default(Y)
+  cid          String?    @unique @db.VarChar(13)
+  role         Role       @default(user)
+  lastLoginAt  DateTime?  @map("last_login_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  syncLogs     SyncLog[]
+  auditLogs    AuditLog[]
+
+  @@index([active, role], map: "idx_users_active_role")
+  @@map("users")
+}
+
+model SyncLog {
+  id            Int        @id @default(autoincrement())
+  triggeredBy   Int?       @map("triggered_by")
+  totalFetched  Int        @default(0) @map("total_fetched")
+  totalUpserted Int        @default(0) @map("total_upserted")
+  status        SyncStatus
+  errorMessage  String?    @map("error_message") @db.Text
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  user User? @relation(fields: [triggeredBy], references: [id], onDelete: SetNull)
+
+  @@map("sync_logs")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  userName  String?  @map("user_name") @db.VarChar(150)
+  userRole  String?  @map("user_role") @db.VarChar(20)
+  action    String   @db.VarChar(50) // เช่น LOGIN, LOGOUT, VIEW_LAB, UPDATE_USER, RESYNC_HIS, UPDATE_SETTING
+  target    String?  @db.VarChar(100)
+  detail    String?  @db.Text
+  ipAddress String?  @map("ip_address") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt], map: "idx_audit_logs_created_at")
+  @@index([action, createdAt], map: "idx_audit_logs_action_created")
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key         String   @id @db.VarChar(100)
+  value       String   @db.Text
+  description String?  @db.VarChar(255)
+  updatedBy   Int?     @map("updated_by")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}

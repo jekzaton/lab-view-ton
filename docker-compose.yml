@@ -1,0 +1,29 @@
+services:
+  lab-view-yth:
+    container_name: lab-view-yth
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/lab-view-yth}
+        DATABASE_URL: ${DATABASE_URL}
+    restart: unless-stopped
+    ports:
+      - "2027:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      PROVIDER_REDIRECT_URI: ${PROD_PROVIDER_REDIRECT_URI:-${PROVIDER_REDIRECT_URI}}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:3000${NEXT_PUBLIC_BASE_PATH:-/lab-view-yth}/login > /dev/null || exit 1",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
