@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
-import { hisDb } from "@/lib/his-db";
+import { getHisPool } from "@/lib/his-db";
 import { getSession } from "@/lib/auth";
 import { getClientIp, recordAuditLog } from "@/lib/audit";
 
@@ -51,7 +51,8 @@ export async function GET(
   }
 
   try {
-    const [rows] = await hisDb.execute<LabResultRow[]>(
+    const hisPool = await getHisPool();
+    const [rows] = await hisPool.execute<LabResultRow[]>(
       `
       SELECT
         h.order_date,

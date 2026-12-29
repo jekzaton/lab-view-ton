@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { RowDataPacket } from "mysql2";
-import { hisDb } from "@/lib/his-db";
+import { getHisPool } from "@/lib/his-db";
 import { getSession } from "@/lib/auth";
 import { todayIso } from "@/lib/utils";
 
@@ -84,7 +84,8 @@ export async function GET(req: NextRequest) {
   `;
 
   try {
-    const [rows] = await hisDb.execute<RowDataPacket[]>(sql, params);
+    const hisPool = await getHisPool();
+    const [rows] = await hisPool.execute<RowDataPacket[]>(sql, params);
     return NextResponse.json({ data: rows, count: rows.length });
   } catch (err) {
     console.error("HIS Lab query error:", err);

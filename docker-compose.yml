@@ -1,6 +1,8 @@
 services:
   lab-view-yth:
     container_name: lab-view-yth
+    init: true
+    network_mode: host
     build:
       context: .
       dockerfile: Dockerfile
@@ -8,22 +10,26 @@ services:
         NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/lab-view-yth}
         DATABASE_URL: ${DATABASE_URL}
     restart: unless-stopped
-    ports:
-      - "2027:3000"
     env_file:
       - .env
     environment:
       NODE_ENV: production
       HOSTNAME: "0.0.0.0"
-      PORT: "3000"
+      PORT: "2027"
       COOKIE_SECURE: ${COOKIE_SECURE:-auto}
       PROVIDER_REDIRECT_URI: ${PROD_PROVIDER_REDIRECT_URI:-${PROVIDER_REDIRECT_URI}}
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "wget -qO- http://127.0.0.1:3000${NEXT_PUBLIC_BASE_PATH:-/lab-view-yth}/login > /dev/null || exit 1",
+          "wget -qO- http://127.0.0.1:2027${NEXT_PUBLIC_BASE_PATH:-/lab-view-yth}/login > /dev/null || exit 1",
         ]
       interval: 30s
       timeout: 5s
       retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

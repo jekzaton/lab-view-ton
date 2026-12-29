@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hisDb } from "@/lib/his-db";
+import { getHisPool } from "@/lib/his-db";
 import { getSession } from "@/lib/auth";
 import { getClientIp, recordAuditLog } from "@/lib/audit";
 
@@ -38,12 +38,13 @@ export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
 
   try {
+    const hisPool = await getHisPool();
     const whereClause =
       mode === "position1"
         ? `WHERE d.active = 'Y' AND d.position_id = '1'`
         : `WHERE d.active = 'Y'`;
 
-    const [rows] = await hisDb.execute<RowDataPacket[]>(`
+    const [rows] = await hisPool.execute<RowDataPacket[]>(`
       SELECT
         TRIM(d.code) AS code,
         COALESCE(TRIM(d.licenseno), '') AS licenseno,
@@ -147,12 +148,13 @@ export async function POST(req: Request) {
   }
 
   try {
+    const hisPool = await getHisPool();
     const whereClause =
       selectedCidSet || mode === "all"
         ? `WHERE d.active = 'Y'`
         : `WHERE d.active = 'Y' AND d.position_id = '1'`;
 
-    const [doctors] = await hisDb.execute<RowDataPacket[]>(`
+    const [doctors] = await hisPool.execute<RowDataPacket[]>(`
       SELECT
         NULLIF(TRIM(d.code), '') AS code,
         COALESCE(TRIM(d.licenseno), '') AS licenseno,

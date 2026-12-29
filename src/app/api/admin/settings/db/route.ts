@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { getClientIp, recordAuditLog } from "@/lib/audit";
+import { invalidateHisPool } from "@/lib/his-db";
 
 const dbConfigSchema = z.object({
   host: z.string().trim().min(1, "กรุณาระบุ Host / IP").max(200),
@@ -87,6 +88,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
+  await invalidateHisPool();
   const session = await getSession();
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
